@@ -17,3 +17,7 @@ tks() {
     fzf --height 40% --reverse --query="$1" --select-1 --exit-0) &&
   tmux kill-session -t "$session"
 }
+
+currentPaneNum() {
+  tmux display -pt "${TMUX_PANE:?}" '#{pane_index}'
+}

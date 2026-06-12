@@ -183,7 +183,8 @@ set clipboard=unnamed
 set foldlevelstart=99
 set grepformat=%f:%l:%c:%m,%f:%l:%m
 set completeopt=menuone,preview
-set nocursorline
+set cursorline
+set cursorcolumn
 set nrformats=hex
 set relativenumber
 set number
@@ -218,7 +219,9 @@ function! s:statusline_expr()
 endfunction
 let &statusline = s:statusline_expr()
 
-set pastetoggle=<F9>
+"set pastetoggle=<F9>
+inoremap <F9> <esc>:set paste!<cr>i
+nnoremap <F9> :set paste!<cr>
 set modelines=2
 set synmaxcol=1000
 
@@ -1763,3 +1766,5 @@ endif
 
 " }}}
 " ============================================================================
+"
+

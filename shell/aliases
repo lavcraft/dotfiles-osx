@@ -1,4 +1,7 @@
 alias gw='$PWD/gradlew'
 alias vi='nvim'
-alias ls='exa'
-alias docker='podman'
+alias ll="eza -l -g --icons"
+alias ls="eza --icons"
+alias tsm="transmission-remote"
+
+
