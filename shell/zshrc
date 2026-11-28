@@ -1,4 +1,4 @@
-export PATH=~/.bin:$HOME/bin:$HOME/.local/bin:/usr/local/bin:/usr/local/sbin:$PATH:/opt/homebrew/bin:/opt/homebrew/sbin:/Users/tolkv/Library/Application\ Support/JetBrains/Toolbox/scripts:${HOME}/.krew/bin:/Applications/OpenIDE.app/Contents/MacOS
+export PATH=~/.bin:$HOME/bin:$HOME/.local/bin:/usr/local/bin:/usr/local/sbin:$PATH:/opt/homebrew/bin:/opt/homebrew/sbin:/opt/homebrew/opt/rustup/bin:/Users/tolkv/Library/Application\ Support/JetBrains/Toolbox/scripts:${HOME}/.krew/bin:/Applications/OpenIDE.app/Contents/MacOS
 export ZSH=$HOME/.oh-my-zsh
 export LANG=en_US.UTF-8
 
@@ -15,7 +15,7 @@ ZSH_TMUX_AUTOSTART=true
 plugins=(git tmux ssh-agent)
 
 zstyle :omz:plugins:ssh-agent agent-forwarding on
-zstyle :omz:plugins:ssh-agent identities id_rsa github gitlab jrg_mc jrg-net jrg-ccr-0 vpn-main
+zstyle :omz:plugins:ssh-agent identities id_rsa github gitlab jrg_mc jrg_ed vpn-main
 zstyle :omz:plugins:ssh-agent lifetime 36h
 zstyle ':completion:*:*:-command-:*:*' ignored-patterns 'kubeconfig|KUBECONFIG|kube-*|kubectl-*'
 zstyle ':completion:*:vpn:*' format '  %F{yellow}%d%f'
@@ -55,7 +55,7 @@ source <(kubectl completion zsh)
 source <(argo completion zsh)
 source <(helm completion zsh)
 source ~/.glab_completions
-export KUBECONFIG="${KUBECONFIG}:${HOME}/.kube/config:${HOME}/.kube/charlotte.yaml"
+export KUBECONFIG="${KUBECONFIG}:${HOME}/.kube/config:${KUBECONFIG}:${HOME}/.kube/selectel-prod-tolkachev.yaml:${HOME}/.kube/charlotte.yaml"
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
@@ -85,3 +85,6 @@ if [ -f '/Users/tolkv/yandex-cloud/path.bash.inc' ]; then source '/Users/tolkv/y
 if [ -f '/Users/tolkv/yandex-cloud/completion.zsh.inc' ]; then source '/Users/tolkv/yandex-cloud/completion.zsh.inc'; fi
 
 fi
+
+# OpenHarness
+export PATH="/Users/tolkv/.local/bin:$PATH"
