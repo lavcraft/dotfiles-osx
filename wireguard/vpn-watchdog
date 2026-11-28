@@ -1,0 +1,84 @@
+#!/bin/bash
+#
+# Watchdog для wg-quick туннелей: переподнимает туннель, если handshake протух.
+#
+# Какие интерфейсы контролировать, определяется автоматически:
+#   для каждого /opt/homebrew/etc/wireguard/<name>.conf наличие
+#   /var/run/wireguard/<name>.name означает "туннель должен быть поднят".
+#   Новый конфиг в папке wireguard подхватывается без правок этого скрипта.
+#
+# Логика:
+#   - свежеподнятый туннель (моложе GRACE сек) не трогаем;
+#   - last handshake 0 или старше MAX_AGE сек => wg-quick down && up;
+#   - между рестартами одного интерфейса не чаще, чем RESTART_INTERVAL сек
+#     (чтобы не спамить рестартами при недостижимом endpoint).
+#
+# Запуск: от root (launchd local.wg-watchdog.plist, StartInterval=60)
+#         или вручную: sudo vpn-watchdog [max_age_sec]
+# Лог: /var/log/wg-watchdog.log
+
+set -u
+
+WG_DIR="/opt/homebrew/etc/wireguard"
+RUN_DIR="/var/run/wireguard"
+LOG_FILE="/var/log/wg-watchdog.log"
+
+MAX_AGE=${1:-180}        # handshake старше => туннель мёртв
+GRACE=120                # не трогать туннель, поднятый меньше GRACE сек назад
+RESTART_INTERVAL=600     # минимум между рестартами одного интерфейса
+
+# под root (штатный запуск из launchd) пишем в /var/log,
+# при ручном запуске без sudo — в консоль, а не в молчаливый провал
+if ! ( : >> "$LOG_FILE" ) 2>/dev/null; then
+  LOG_FILE=/dev/stderr
+fi
+
+log() {
+  echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+[[ -d "$WG_DIR" ]] || exit 0
+
+now=$(date +%s)
+
+for conf in "$WG_DIR"/*.conf; do
+  [[ -e "$conf" ]] || continue
+  iface=$(basename "$conf" .conf)
+  name_file="$RUN_DIR/$iface.name"
+
+  # туннель не поднят (wg-quick down убирает .name) — не наша зона ответственности
+  [[ -f "$name_file" ]] || continue
+
+  up_since=$(stat -f %m "$name_file" 2>/dev/null) || continue
+  if (( now - up_since < GRACE )); then
+    continue
+  fi
+
+  # last handshake по всем peers; пусто => не wireguard или peers нет
+  last_hs=$(wg show "$iface" latest-handshakes 2>/dev/null | awk '{print $NF}' | sort -n | tail -1)
+  [[ -n "$last_hs" ]] || continue
+
+  age=$(( now - last_hs ))
+  if (( last_hs == 0 || age > MAX_AGE )); then
+    last_restart=$(stat -f %m "$RUN_DIR/$iface.watchdog" 2>/dev/null || echo 0)
+    if (( now - last_restart < RESTART_INTERVAL )); then
+      log "$iface: handshake stale (age=${age}s), restart skipped (cooldown)"
+      continue
+    fi
+    touch "$RUN_DIR/$iface.watchdog" 2>/dev/null || true
+
+    log "$iface: handshake stale (age=${age}s, last=$last_hs), restarting"
+    if wg-quick down "$iface" >> "$LOG_FILE" 2>&1; then
+      sleep 2
+      if wg-quick up "$iface" >> "$LOG_FILE" 2>&1; then
+        log "$iface: restarted OK"
+      else
+        log "$iface: ERROR: wg-quick up failed"
+      fi
+    else
+      log "$iface: ERROR: wg-quick down failed"
+    fi
+  fi
+done
+
+exit 0

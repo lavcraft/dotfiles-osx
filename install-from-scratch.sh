@@ -12,3 +12,4 @@ $CURDIR/shell/0-install-shell-configs.sh
 $CURDIR/shell/1-configure-zsh.sh
 $CURDIR/tmux/0-install-and-configure-tmux.sh
 $CURDIR/vim/0-install.sh
+$CURDIR/wireguard/0-install-wireguard-tools.sh

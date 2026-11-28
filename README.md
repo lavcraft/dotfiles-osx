@@ -31,6 +31,7 @@ init/      bootstrap окружения и установка софта
 shell/     zsh-конфиги, алиасы, скрипты и user-bin-scripts
 tmux/      tmux.conf и сопутствующие скрипты
 vim/       vimrc (через vim-plug, одновременно конфиг для nvim)
+wireguard/ wg-quick хуки (policy-маршруты) и watchdog туннелей
 .functions общие хелперы для установочных скриптов
 ```
 
@@ -61,6 +62,25 @@ vim/       vimrc (через vim-plug, одновременно конфиг д�
 Конфиги wireguard живут в `/opt/homebrew/etc/wireguard/` (symlink'и на
 `~/Documents/backups/wg-configs/`) и описывают `PreUp/PostUp/PostDown`-хуки
 (`postscripts.sh` — маршруты до корпоративных ресурсов в обход туннеля).
+
+## wireguard/
+
+Конфиги интерфейсов лежат в `/opt/homebrew/etc/wireguard/` (symlink'и на
+`~/Documents/backups/wg-configs/*.conf`). Добавить новый туннель = положить
+`новое-имя.conf` в эту папку: и `vpn`-автокомплит, и watchdog подхватят его
+автоматически.
+
+- `postscripts.sh` — хуки `PreUp/PostUp/PostDown` из конфигов: маршруты до
+  корпоративных ресурсов в обход туннеля. Идемпотентен (не роняет `wg-quick
+  up` из-за остаточных маршрутов), добавленные маршруты записывает в
+  state-файл `/var/run/wireguard/<iface>.routes` и `postdown` удаляет ровно
+  их. Лог: `/var/log/wg-hooks.log`.
+- `vpn-watchdog` — раз в 60 сек проверяет handshake поднятых туннелей и
+  переподнимает мёртвые (`wg-quick down && up`). Ручной запуск:
+  `sudo vpn-watchdog [max_age_sec]`. Лог: `/var/log/wg-watchdog.log`.
+- Установка: `wireguard/0-install-wireguard-tools.sh` (симлинки, без sudo),
+  затем `sudo wireguard/1-install-watchdog-daemon.sh` (LaunchDaemon
+  `local.wg-watchdog`).
 
 ## Зависимости
 
