@@ -1,0 +1,44 @@
+#compdef vpn
+
+local wg_dir="/opt/homebrew/etc/wireguard"
+
+_vpn() {
+  local -a interfaces
+
+  # Собираем имена интерфейсов из .conf файлов с их статусом
+  if [[ -d "$wg_dir" ]]; then
+    local conf
+    for conf in ${wg_dir}/*.conf(N:t:r); do
+      # Наличие .name файла = интерфейс up
+      if [[ -f "/var/run/wireguard/${conf}.name" ]]; then
+        interfaces+=( "${conf}:up" )
+      else
+        interfaces+=( "${conf}:down" )
+      fi
+    done
+  fi
+
+  case $CURRENT in
+    2)
+      # Первый аргумент — имя интерфейса (из .conf файлов)
+      _describe 'wireguard interface:' interfaces
+      ;;
+    3)
+      local iface="${words[2]}"
+      local name_file="/var/run/wireguard/${iface}.name"
+      local -a statuses
+
+      # .name файл есть — интерфейс поднят, предлагаем только down
+      if [[ -f "$name_file" ]]; then
+        statuses=('down:stop interface')
+      else
+        # .name файла нет — интерфейс точно не поднят
+        statuses=('up:start interface')
+      fi
+
+      _describe 'action' statuses
+      ;;
+  esac
+}
+
+_vpn "$@"

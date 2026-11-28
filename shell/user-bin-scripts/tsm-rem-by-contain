@@ -1,0 +1,28 @@
+#!/bin/bash
+
+CLI=transmission-remote
+
+if [ $# -eq 0 ]; then
+    >&2 echo "No arguments provided"
+    $CLI -l
+    exit 1
+fi
+
+for_delete=$($CLI -l | grep "$1" )
+for_delete_ids=$(echo -e "$for_delete" | tr -s ' ' | cut -d ' ' -f2 | tr '\n' ',' | sed 's/,$//')
+
+echo "Try to delete next:"
+
+echo -e "$for_delete" | sed 's/^/\t/'
+printf "Id for delete:"
+printf "\t%s\n" "$for_delete_ids"
+
+read -r -p "Do you want to proceed? (y/n): " yn
+case $yn in
+    [Yy]* ) echo "Proceeding..."; $CLI -t "$for_delete_ids" -rad;;
+    [Nn]* ) echo "Exiting..."; exit;;
+    * ) echo "Please answer yes or no.";;
+esac
+
+
+

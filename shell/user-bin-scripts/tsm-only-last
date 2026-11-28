@@ -1,0 +1,25 @@
+#!/bin/bash
+
+CLI=transmission-remote
+
+if [ $# -eq 0 ]; then
+    >&2 echo "No arguments provided"
+    $CLI -l
+    exit 1
+fi
+
+spec=$($CLI -t $1 -f | tail +3 | tr -s ' ' | cut -d' ' -f2,8-1000 | awk -F ":" '{print $2 " | " $1}')
+last_id=$(echo -e "$spec" | sort | tail -1 | cut -d'|' -f2 | tr -d ' ')
+
+echo "disable and download only"
+echo -e "\tid  : $last_id "
+filename=$(echo -e "$spec" | grep "| $last_id")
+echo -e "\tname:$filename"
+
+echo -en "\nDisable all  : "
+$CLI -t $1 -G all | cut -d':' -f3
+echo -en "Enable latest: "
+$CLI -t $1 -g $last_id | cut -d':' -f3
+$CLI -t $1 -f
+
+

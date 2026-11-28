@@ -31,6 +31,18 @@ for i in ${BIN_SCRIPTS[@]};do
   ln -sfv $PWD/$i "$HOME/.bin/${script_final_name}"
 done
 
+COMPLETIONS=$(ls zsh-completions/* 2>/dev/null)
+
+if [ -n "$COMPLETIONS" ]; then
+  mkdir -p ~/.zsh/completions
+
+  for i in ${COMPLETIONS[@]};do
+    completion_final_name=$(basename $i)
+    _install "copy $i to ~/.zsh/completions/${completion_final_name}"
+    ln -sfv $PWD/$i "$HOME/.zsh/completions/${completion_final_name}"
+  done
+fi
+
 _install 'fzf completion'
 curl https://raw.githubusercontent.com/junegunn/fzf/master/shell/completion.zsh -o $HOME/.fzf.completion.zsh
 

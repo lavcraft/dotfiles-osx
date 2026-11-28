@@ -1,0 +1,45 @@
+#!/bin/bash
+
+CLI=transmission-remote
+
+if [ $# -gt 0 ]; then
+    id=$1
+else
+    list=$($CLI -l | tail +2 | sed '$d')
+    if [ -z "$list" ]; then
+        >&2 echo "No torrents found"
+        exit 1
+    fi
+
+    if command -v fzf >/dev/null; then
+        selected=$(echo -e "$list" | fzf --tac --no-sort --prompt="torrent> " --header="Select torrent to open")
+    else
+        IFS=$'\n' read -r -d '' -a items <<< "$list"
+        PS3="Torrent number: "
+        select selected in "${items[@]}"; do
+            [ -n "$selected" ] && break
+        done
+    fi
+
+    [ -z "$selected" ] && exit 0
+    id=$(echo "$selected" | tr -s ' ' | sed 's/^ //' | cut -d ' ' -f1 | tr -d '*')
+fi
+
+info=$($CLI -t "$id" -i)
+name=$(echo -e "$info" | grep -m1 '^ *Name:' | sed 's/^ *Name: //')
+location=$(echo -e "$info" | grep -m1 '^ *Location:' | sed 's/^ *Location: //')
+
+if [ -z "$location" ]; then
+    >&2 echo "Can't find location for torrent id $id"
+    exit 1
+fi
+
+echo "Open torrent $id"
+echo -e "\tname    : $name"
+echo -e "\tlocation: $location"
+
+if [ -e "$location/$name" ]; then
+    open -R "$location/$name"
+else
+    open "$location"
+fi

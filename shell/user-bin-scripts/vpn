@@ -1,0 +1,16 @@
+#!/bin/zsh
+local iface="$1"
+local action="$2"
+
+if [[ -z "$iface" || -z "$action" ]]; then
+  echo "Usage: vpn <interface> <up|down>"
+  return 1
+fi
+
+if [[ "$action" != "up" && "$action" != "down" ]]; then
+  echo "Unknown action: $action. Use 'up' or 'down'."
+  return 1
+fi
+
+echo "Running: wg-quick $action $iface"
+sudo wg-quick "$action" "$iface"

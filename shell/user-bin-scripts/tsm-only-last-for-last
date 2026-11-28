@@ -1,0 +1,11 @@
+#!/bin/bash
+
+CLI=transmission-remote
+CURDIR=$(dirname $BASH_SOURCE)
+# source $CURDIR/../.functions
+
+last=$($CLI -l | tail +2 | tail -2 | head -1 | tr -s ' ' | cut -d ' ' -f2)
+
+echo "Disable file id $last"
+
+$CURDIR/tsm-only-last $last
